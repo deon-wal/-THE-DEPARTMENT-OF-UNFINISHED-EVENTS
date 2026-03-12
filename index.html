@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DUE // STATION_04_TOTAL_RECOVERY</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* ==========================================================================
+           CORE ARCHITECTURE & THEMES (The Visual Bible)
+           ========================================================================== */
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Share+Tech+Mono&family=Shadows+Into+Light&display=swap');
+
+        :root {
+            --autumn-ochre: #8b5a2b;
+            --tobacco-orange: #704214;
+            --rust-red: #5e2115;
+            --void-black: #060505;
+            --phosphor-red: #FF3131;
+            --blood-ink: #8a0303;
+            --bureau-cream: #d9d0bc;
+            --worn-concrete: #1f201f;
+            --vellum-glow: #f2d294;
+            --safety-orange: #FF8C00;
+            --uv-purple: #a822d3;
+            --mercury-gray: #7f8c8d;
+            --shadow-x: 5px;
+            --shadow-y: 5px;
+        }
+
+        body {
+            background-color: var(--void-black); color: #c4bcae;
+            font-family: 'Courier Prime', 'Courier New', monospace;
+            margin: 0; overflow: hidden; height: 100vh; width: 100vw;
+            box-shadow: inset 0 0 150px rgba(0,0,0,0.95); cursor: crosshair; 
+            transition: background-color 1s ease;
+        }
+
+        .ui-text, .tab-btn, h3, h4, .nixie-tube, .font-mono, .bureau-header { font-family: 'Share Tech Mono', monospace; }
+        ::selection { background: var(--blood-ink); color: #fff; }
+
+        /* ATMOSPHERIC OVERLAYS */
+        #scanlines { position: fixed; inset: 0; background: linear-gradient(to bottom, rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%); background-size: 100% 4px; pointer-events: none; z-index: 2001; mix-blend-mode: overlay; }
+        #film-grain { position: fixed; inset: 0; background-image: url('https://www.transparenttextures.com/patterns/stardust.png'); opacity: 0.12; pointer-events: none; z-index: 2000; animation: grain-jitter 0.1s steps(2) infinite; mix-blend-mode: multiply; }
+        #erasure-flash { position: fixed; inset: 0; background: var(--bureau-cream); opacity: 0; pointer-events: none; z-index: 9999; transition: opacity 0.1s; mix-blend-mode: overlay; }
+        @keyframes grain-jitter { 0% { transform: translate(0,0); } 50% { transform: translate(-1%, -0.5%); } 100% { transform: translate(0.5%, 1%); } }
+
+        /* BOOT SCREEN */
+        #boot-screen { position: fixed; inset: 0; background: var(--void-black); z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; color: var(--safety-orange); transition: opacity 0.6s ease-out; }
+        .boot-log { font-size: 1.1rem; text-align: left; width: 400px; min-height: 150px; text-shadow: 0 0 8px var(--safety-orange); line-height: 1.6; }
+
+        /* BACKGROUND SKYLINE */
+        #bg-skyline { position: fixed; inset: 0; opacity: 1; z-index: -3; pointer-events: none; display: flex; align-items: flex-end; }
+        #bg-skyline svg { width: 100%; height: 95%; }
+        .flicker-light-1 { animation: flicker 4s infinite alternate; fill: var(--safety-orange); filter: drop-shadow(0 0 8px var(--safety-orange)); }
+        .flicker-light-4 { animation: strobe 1.5s infinite; fill: var(--phosphor-red); filter: drop-shadow(0 0 15px var(--phosphor-red)); }
+        @keyframes flicker { 0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; } 20%, 24%, 55% { opacity: 0.1; } }
+        @keyframes strobe { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+
+        /* HARDWARE HEADER */
+        .bureau-header { background: linear-gradient(180deg, #3a3a3a, #111); display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; border-bottom: 6px solid #000; box-shadow: 0 10px 30px rgba(0,0,0,0.9); z-index: 3000; position: relative; }
+        .header-spacer { height: 20px; background: linear-gradient(to bottom, #000, transparent); z-index: 20; position: relative; }
+        main { height: calc(100vh - 150px); overflow-y: auto; position: relative; z-index: 10; scroll-behavior: smooth; }
+
+        /* CRT COLLAPSE */
+        .crt-collapse { animation: crt-off 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        .crt-expand { animation: crt-on 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        @keyframes crt-off { 0% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } 40% { transform: scale(1, 0.002); opacity: 1; filter: brightness(10); } 100% { transform: scale(0, 0.002); opacity: 0; filter: brightness(20); } }
+        @keyframes crt-on { 0% { transform: scale(0, 0.002); opacity: 0; filter: brightness(20); } 60% { transform: scale(1, 0.002); opacity: 1; filter: brightness(10); } 100% { transform: scale(1, 1); opacity: 1; filter: brightness(1); } }
+
+        /* HOSTILE IDLE PANIC */
+        .idle-panic { animation: hostile-glitch 0.2s steps(2) infinite, invert-flash 0.5s infinite; }
+        @keyframes hostile-glitch { 0% { transform: translate(0); } 20% { transform: translate(-10px, 5px) skewX(10deg); } 40% { transform: translate(10px, -5px) skewX(-10deg); } 60% { transform: translate(-5px, 10px); } 80% { transform: translate(5px, -10px); } 100% { transform: translate(0); } }
+        @keyframes invert-flash { 0%, 100% { filter: invert(0); } 50% { filter: invert(1) hue-rotate(180deg); } }
+
+        /* 15-TAB NAVIGATION SYSTEM */
+        .tab-strip { display: flex; overflow-x: auto; background: #050302; border-bottom: 4px solid var(--rust-red); position: sticky; top: 0; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.8); scrollbar-width: none; white-space: nowrap; }
+        .tab-strip::-webkit-scrollbar { display: none; }
+        .tab-btn { flex: 0 0 auto; padding: 1rem 1.2rem; font-size: 0.75rem; font-weight: bold; border-right: 2px solid var(--rust-red); background: linear-gradient(180deg, #1a120e, #0a0705); color: #7a6e5d; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+        .tab-btn:hover { background: #2a1b14; color: var(--bureau-cream); }
+        .tab-btn.active { background: var(--rust-red); color: white; border-bottom: 3px solid var(--vellum-glow); box-shadow: inset 0 3px 10px rgba(0,0,0,0.5); }
+        .tab-content { min-height: 1200px; width: 100%; position: relative; display: none; animation: content-fade 0.5s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes content-fade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* REDACTION & UV BLACKLIGHT */
+        .redacted { background: #000; color: transparent; padding: 0 6px; position: relative; display: inline-block; transition: 0.3s; cursor: not-allowed; }
+        body.clearance-active .redacted { background: rgba(255, 49, 49, 0.15); color: var(--phosphor-red); text-shadow: 0 0 8px var(--phosphor-red); border-bottom: 1px dashed var(--blood-ink); cursor: text; }
+        .uv-reveal { opacity: 0; color: var(--uv-purple); text-shadow: 0 0 15px var(--uv-purple); font-family: 'Shadows Into Light', cursive; position: absolute; pointer-events: none; transition: opacity 0.8s; font-size: 2.2rem; z-index: 100; mix-blend-mode: screen; }
+        body.clearance-active .uv-reveal { opacity: 0.8; }
+        body.clearance-active { filter: saturate(1.2) hue-rotate(-5deg); background-color: #030005; }
+
+        /* SWITCHES & BUTTONS */
+        .switch { position: relative; display: inline-block; width: 44px; height: 22px; cursor: pointer; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; inset: 0; background: #111; border: 1px solid #333; border-radius: 4px; box-shadow: inset 0 2px 5px #000; }
+        .slider:before { content: ""; position: absolute; height: 16px; width: 18px; left: 2px; bottom: 2px; background: linear-gradient(180deg, #777, #444); transition: 0.3s; border-radius: 2px; box-shadow: 0 2px 4px #000; }
+        input:checked + .slider { background: var(--blood-ink); border-color: var(--phosphor-red); }
+        input:checked + .slider:before { transform: translateX(22px); background: #fff; box-shadow: 0 0 10px var(--phosphor-red); }
+        .ext-btn { background: var(--rust-red); color: #fff; border: 2px solid var(--blood-ink); padding: 8px 16px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 0 #300, 0 10px 20px rgba(0,0,0,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .ext-btn:active { transform: translateY(4px); box-shadow: none; }
+        #terminal-input { background: transparent; border: none; color: #4ade80; outline: none; font-family: inherit; font-size: inherit; width: 100%; text-transform: uppercase; border-bottom: 1px solid #1a4a20; }
+
+        /* ==========================================================================
+           ALL 15 ZONE THEMES & SPECIFIC SVGS
+           ========================================================================== */
+
+        /* 0. INDEX */
+        .theme-terminal { background: #020502; padding: 4rem; box-shadow: inset 0 0 100px #000; position: relative; }
+        .radar-sweep { transform-origin: center; animation: spin 4s linear infinite; stroke: #4ade80; opacity: 0.6; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* 1. STACKS */
+        .theme-stacks { background: #211c18; padding: 4rem; background-image: url('https://www.transparenttextures.com/patterns/wood-pattern.png'); }
+        .active-vellum { background: #d4c5b0; color: #2a1f18; padding: 2.5rem; border-radius: 2px; box-shadow: var(--shadow-x) var(--shadow-y) 20px rgba(0,0,0,0.6); position: relative; transition: transform 0.2s ease-out; animation: vellum-pulse 5s infinite ease-in-out; }
+        @keyframes vellum-pulse { 0%, 100% { background: #d4c5b0; } 50% { background: #f2e6d0; box-shadow: 0 0 40px var(--vellum-glow); } }
+        .paperclip { position: absolute; top: -15px; right: 25px; width: 30px; height: 60px; fill: none; stroke: #888; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(2px 3px 2px rgba(0,0,0,0.5)); transform: rotate(15deg); }
+        .moth-svg { position: absolute; width: 40px; height: 40px; fill: silver; animation: moth-flutter 3s infinite ease-in-out; opacity: 0.9; filter: drop-shadow(0 0 8px silver); }
+        @keyframes moth-flutter { 0%, 100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(15px, -10px) rotate(15deg); } 75% { transform: translate(-10px, 15px) rotate(-15deg); } }
+
+        /* 2. VAULT */
+        .theme-vault { background-color: #0a0a0a; padding: 4rem; border: 12px solid #111; border-style: inset; }
+        .vat-container { position: relative; overflow: hidden; box-shadow: inset 0 0 60px rgba(0,0,0,1), 0 10px 30px rgba(0,0,0,0.8); border-radius: 10px; }
+        .vat-liquid { position: absolute; bottom: 0; left: 0; width: 100%; height: 40%; background: radial-gradient(circle at 50% 150%, rgba(255, 49, 49, 1), rgba(138, 3, 3, 0.8)); animation: liquid-rise 6s ease-in-out infinite alternate; z-index: 0; border-top: 4px solid var(--phosphor-red); mix-blend-mode: hard-light; }
+        @keyframes liquid-rise { 0% { height: 35%; transform: scaleY(1); } 100% { height: 48%; transform: scaleY(1.02); } }
+        .vat-bubble { position: absolute; bottom: -20px; background: rgba(255,100,100,0.4); border: 1px solid rgba(255,200,200,0.8); border-radius: 50%; animation: bubble-up linear infinite; z-index: 1; mix-blend-mode: screen; }
+        @keyframes bubble-up { 0% { transform: translateY(0) scale(0.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-400px) scale(1.5); opacity: 0; } }
+        .gauge-needle { transform-origin: 50px 80px; animation: twitch 0.3s infinite; stroke: var(--phosphor-red); stroke-width: 3; }
+        @keyframes twitch { 0%, 100% { transform: rotate(45deg); } 50% { transform: rotate(48deg); } }
+
+        /* 3. FIELD OPS */
+        .theme-field { background-color: #0a0a0a; padding: 4rem; position: relative; overflow: hidden; }
+        .stutter-building { background: #111; border: 2px solid #222; height: 350px; width: 180px; position: relative; animation: render-stutter 4s infinite steps(1); box-shadow: inset 0 0 30px #000; }
+        @keyframes render-stutter { 0%, 85%, 100% { transform: translateX(0); opacity: 1; filter: brightness(1); } 87% { transform: translateX(15px); opacity: 0.6; skewX(10deg); filter: brightness(1.5); } 92% { transform: translateX(-20px); opacity: 0.3; filter: blur(3px); } }
+        .flat-face { filter: blur(8px) grayscale(1); opacity: 0.7; mix-blend-mode: luminosity; }
+
+        /* 4. HALF-EVENT ROW */
+        .theme-stasis { background-color: #03080c; padding: 4rem; box-shadow: inset 0 0 80px #000; }
+        .cryo-pod { background: rgba(5, 15, 25, 0.8); border: 2px solid #1a3a5a; backdrop-filter: blur(4px); position: relative; overflow: hidden; transition: 0.3s; }
+        .laser-timeline { position: absolute; left: 0; width: 6px; height: 60px; background: #0ff; box-shadow: 0 0 20px #0ff; animation: scan 4s ease-in-out infinite alternate; }
+        @keyframes scan { 0% { top: 0; } 100% { top: calc(100% - 60px); } }
+        .ekg-line { stroke-dasharray: 100; stroke-dashoffset: 100; animation: dash 2s linear infinite; }
+        .ekg-flatline { stroke-dasharray: 100; stroke-dashoffset: 0; animation: fade-pulse 1.5s infinite; stroke: var(--phosphor-red); }
+        .ekg-flatline-dead { stroke: #444; opacity: 0.5; }
+        @keyframes dash { to { stroke-dashoffset: 0; } }
+        @keyframes fade-pulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; filter: drop-shadow(0 0 5px red); } }
+
+        /* 5. CORRECTION CHAMBERS (White-out) */
+        .theme-whiteout { background-color: #ffffff !important; color: #111 !important; padding: 4rem; box-shadow: inset 0 0 300px #ccc; }
+        .theme-whiteout * { color: #111 !important; border-color: #ccc !important; }
+        .liquid-logic { background: linear-gradient(135deg, #e2e2e2, #888); border-radius: 50%; width: 300px; height: 300px; filter: blur(40px); opacity: 0.5; animation: logic-float 12s infinite alternate ease-in-out; }
+        @keyframes logic-float { from { transform: translate(0,0) scale(1); } to { transform: translate(40px, 40px) scale(1.1); } }
+        .temporal-suture { position: absolute; height: 200px; width: 4px; background: gold; box-shadow: 0 0 20px gold; border-radius: 5px; }
+
+        /* 6. LEAD ARCHIVES */
+        .theme-bunker { background-color: #111; padding: 4rem; background-image: url('https://www.transparenttextures.com/patterns/concrete-wall.png'); position: relative; }
+        .heavy-vault-box { background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%); border: 8px solid #444; border-style: outset; box-shadow: inset 0 0 40px #000, 10px 10px 30px rgba(0,0,0,0.9); position: relative; transition: transform 0.2s, filter 0.2s; }
+        .trefoil-bg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60%; height: 60%; opacity: 0.05; pointer-events: none; fill: #fff; }
+
+        /* 7. PROCESSING DESK */
+        .theme-desk { background-color: #1c1410; padding: 4rem; position: relative; }
+        .coffee-stained-paper { background-color: #e3d8c1; color: #1a1a1a; box-shadow: 10px 10px 30px rgba(0,0,0,0.8), inset 0 0 50px rgba(139, 90, 43, 0.15); background-image: radial-gradient(circle at 85% 20%, rgba(101, 56, 24, 0.3) 0%, rgba(101, 56, 24, 0.1) 4%, transparent 5%), radial-gradient(circle at 10% 80%, rgba(101, 56, 24, 0.2) 0%, rgba(101, 56, 24, 0) 8%); border: 1px solid #c9bda5; }
+        .coffee-ring-svg { position: absolute; top: 15%; left: 10%; width: 120px; height: 120px; pointer-events: none; mix-blend-mode: multiply; opacity: 0.4; }
+        .stamp-overlay { position: absolute; top: 20px; right: -20px; color: var(--blood-ink); font-weight: 900; font-size: 2.5rem; border: 6px solid var(--blood-ink); padding: 10px 20px; transform: rotate(15deg); opacity: 0.85; pointer-events: none; mix-blend-mode: multiply; border-radius: 4px; }
+        .signature-line { cursor: crosshair; transition: 0.3s; }
+        .signature-line:hover { color: var(--blood-ink); filter: blur(1px) contrast(2.5); letter-spacing: 2px; }
+
+        /* 8. OBSERVATION DECK */
+        .theme-observation { background-color: #050505; padding: 4rem; position: relative; }
+        .circular-balcony { border: 30px solid #1a1a1a; border-radius: 50%; min-height: 800px; width: 100%; max-width: 900px; margin: 0 auto; padding: 80px; position: relative; box-shadow: inset 0 0 200px #000, 0 30px 60px rgba(0,0,0,0.9); background: radial-gradient(circle at center, #0a0a10 0%, #000 80%); }
+        .doomsday-clock { width: 400px; height: 400px; border: 16px solid #333; border-radius: 50%; position: relative; margin: 0 auto; background: #000; box-shadow: 0 0 80px rgba(255,0,0,0.15); }
+        .hand-13 { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom center; height: 140px; width: 6px; background: var(--phosphor-red); border-radius: 10px; }
+
+        /* 9. DIRECTORATE CORE */
+        .theme-directorate { background-color: #1a1a1a; padding: 4rem; background-image: url('https://www.transparenttextures.com/patterns/concrete-wall.png'); box-shadow: inset 0 0 150px #000;}
+        .magnetic-tape { width: 220px; height: 220px; border-radius: 50%; border: 16px solid #000; background: radial-gradient(circle, #222 20%, #000 60%); animation: reel-spin 3s linear infinite; position: relative; box-shadow: 0 15px 30px rgba(0,0,0,0.9); }
+        .magnetic-tape::after { content: ''; position: absolute; inset: 12px; border: 3px dashed #333; border-radius: 50%; }
+
+        /* 10. PROJECTION BOOTH */
+        .theme-projection { background-color: #000; padding: 0; position: relative; }
+        .obsidian-hall { background: linear-gradient(90deg, #020202 0%, #0a0a0a 50%, #020202 100%); border-top: 6px solid #8b6f5e; border-bottom: 6px solid #8b6f5e; height: 500px; margin: 2rem 0; position: relative; }
+        .projector-beam { position: absolute; width: 500px; height: 100%; background: linear-gradient(90deg, rgba(255,255,255,0.15), transparent); animation: beam-sweep 10s infinite alternate ease-in-out; pointer-events: none; mix-blend-mode: screen;}
+        @keyframes beam-sweep { from { left: 5%; opacity: 0.05; transform: skewX(-10deg); } to { left: 55%; opacity: 0.2; transform: skewX(10deg); } }
+
+        /* 11. INCINERATOR */
+        .theme-incinerator { background: radial-gradient(circle at bottom, #3a0000 0%, #050000 100%); padding: 4rem; position: relative; overflow: hidden; box-shadow: inset 0 0 100px #000; }
+        .ash-particle { position: absolute; background: #888; border-radius: 50%; opacity: 0.6; animation: float-up linear infinite; filter: drop-shadow(0 0 2px #ff4500); }
+        @keyframes float-up { 0% { transform: translateY(100vh) scale(1) rotate(0deg); opacity: 1; } 100% { transform: translateY(-100px) scale(0.5) rotate(360deg); opacity: 0; } }
+        .blast-furnace { width: 400px; height: 400px; border: 30px solid #111; border-radius: 50%; background: radial-gradient(circle, #ff4500 10%, #8a0303 60%, #111 90%); box-shadow: inset 0 0 50px #000, 0 0 80px #ff4500; animation: furnace-pulse 1.5s infinite alternate; margin: 0 auto; position: relative;}
+        .blast-furnace::after { content:''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,0,0,0.8) 10px, rgba(0,0,0,0.8) 20px); border-radius: 50%; mix-blend-mode: overlay;}
+        @keyframes furnace-pulse { 0% { filter: brightness(0.8); transform: scale(0.98); } 100% { filter: brightness(1.2); transform: scale(1.02); } }
+
+        /* 12. QUARANTINE */
+        .theme-quarantine { background-color: #d1d5db; padding: 4rem; box-shadow: inset 0 0 200px #9ca3af; color: #374151; }
+        .padded-cell { background: #f3f4f6; border: 8px solid #cbd5e1; border-radius: 40px; box-shadow: inset 0 0 40px #9ca3af, 0 20px 40px rgba(0,0,0,0.1); padding: 4rem; position: relative; overflow: hidden;}
+        .rorschach-svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; height: 80%; opacity: 0.1; mix-blend-mode: multiply; filter: blur(2px) contrast(5); animation: rorschach-shift 10s infinite alternate; }
+        @keyframes rorschach-shift { 0% { transform: translate(-50%, -50%) scale(1) skewX(0); } 100% { transform: translate(-50%, -50%) scale(1.1) skewX(5deg); } }
+
+        /* 13. COMMS RELAY */
+        .theme-comms { background-color: #020502; padding: 4rem; border: 16px solid #1a1a1a; border-style: ridge; box-shadow: inset 0 0 100px #000;}
+        .oscilloscope { background: #001a00; border: 6px solid #222; border-radius: 10px; height: 300px; width: 100%; position: relative; overflow: hidden; box-shadow: inset 0 0 50px #000; }
+        .sine-wave { stroke: #4ade80; stroke-width: 3; fill: none; filter: drop-shadow(0 0 8px #4ade80); animation: wave-scroll 2s linear infinite; }
+        @keyframes wave-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-200px); } }
+
+        /* 14. DIRECTIVES */
+        .theme-obsidian { background: #050505; padding: 4rem; background-image: radial-gradient(circle at center, #111, #000); }
+        .occult-eye { fill: none; stroke: var(--phosphor-red); stroke-width: 4; animation: eye-breathe 4s infinite alternate; margin: 0 auto; display: block; filter: drop-shadow(0 0 10px red);}
+        @keyframes eye-breathe { from { transform: scale(0.95); opacity: 0.7; } to { transform: scale(1.05); opacity: 1; filter: drop-shadow(0 0 25px red);} }
+
+        /* ==========================================================================
+           END OF style.css (Cut above this line for GitHub)
+           ========================================================================== */
+    </style>
+</head>
+<body class="hz-24">
+
+    <!-- ==========================================================================
+         START OF HTML BODY (index.html)
+         ========================================================================== -->
+
+    <!-- BOOT SEQUENCE -->
+    <div id="boot-screen">
+        <div id="boot-text" class="boot-log font-mono"></div>
+        <div id="boot-pulse" class="mt-8 text-xs animate-pulse opacity-0 tracking-widest">UPLINK GRANTED. WELCOME OPERATOR 04.</div>
+    </div>
+
+    <!-- ATMOSPHERIC BACKGROUND -->
+    <div id="bg-skyline">
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none">
+            <path d="M0 400 V150 H80 V200 H150 V100 H220 V170 H300 V70 H400 V200 H500 V130 H600 V230 H750 V90 H850 V210 H1000 V400 Z" fill="#0d0d0d"/>
+            <rect x="350" y="40" width="160" height="360" fill="#141414" />
+            <circle cx="110" cy="30" r="3.5" class="flicker-light-4" />
+            <defs>
+                <linearGradient id="massive-glow" x1="50%" y1="0%" x2="20%" y2="100%">
+                    <stop offset="0%" stop-color="#FF8C00" stop-opacity="0.3"/><stop offset="100%" stop-color="#FF8C00" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+            <g transform="translate(80, 50)">
+                <path d="M 0 450 L 15 100 Q 20 60 100 60 L 160 60" stroke="#010101" stroke-width="16" fill="none" />
+                <ellipse cx="160" cy="65" rx="20" ry="10" class="flicker-light-1" />
+                <polygon points="140,65 180,65 400,450 -100,450" fill="url(#massive-glow)" class="flicker-light-1" />
+            </g>
+        </svg>
+    </div>
+
+    <!-- MAIN HEADER -->
+    <header class="bureau-header ui-text">
+        <div class="flex flex-col">
+            <div id="broken-clock" class="text-xs text-gray-600 font-mono">SYS_TIME: 1979-10-31 00:00:00</div>
+            <div class="font-black text-3xl text-gray-200 tracking-tighter">D.U.E. STATION_04</div>
+        </div>
+        <div class="flex items-center gap-10">
+            <div class="flex flex-col items-center">
+                <span class="text-[9px] text-gray-500 font-bold uppercase mb-1">Audio</span>
+                <label class="switch"><input type="checkbox" id="audio-toggle" checked><span class="slider"></span></label>
+            </div>
+            <div class="flex flex-col items-end">
+                <span class="text-[9px] text-gray-500 font-bold uppercase mb-1">Prox_Limit</span>
+                <div id="dist-nixie" class="nixie-tube text-xl text-orange-500 font-mono">12.00 MI</div>
+            </div>
+            <div class="flex flex-col items-center">
+                <span class="text-[9px] text-gray-500 font-bold uppercase mb-1">Clearance</span>
+                <label class="switch"><input type="checkbox" id="clearance-toggle"><span class="slider"></span></label>
+            </div>
+        </div>
+    </header>
+
+    <div class="header-spacer"></div>
+
+    <!-- MAIN SCROLLING HUB -->
+    <main id="main-content">
+        <section class="hero text-center py-16 relative z-10">
+            <h1 class="text-8xl md:text-9xl font-black tracking-widest text-white opacity-80" style="text-shadow: 0 0 30px rgba(255,255,255,0.1);">PANGEA-EX</h1>
+            <p class="text-sm tracking-[1em] mt-4 bg-black px-10 py-3 border border-orange-950 inline-block shadow-2xl">"THE EVENT FAILED TO COMPILE"</p>
+        </section>
+
+        <div class="max-w-7xl mx-auto px-6 pb-24 relative z-20">
+            <div class="flex justify-between items-end mb-4 ui-text">
+                <div class="text-xs text-gray-600 font-bold tracking-[0.3em] uppercase">Localized_Mainframe // Terminal_04</div>
+                <button id="exterior-btn" class="ext-btn">Observe Exterior</button>
+            </div>
+
+            <div class="tab-container bg-[#0a0807] border-4 border-[#5e2115] shadow-2xl rounded-md overflow-hidden">
+                
+                <!-- ALL 15 TABS NAVIGATION -->
+                <nav class="tab-strip" id="tab-strip">
+                    <button class="tab-btn active" data-tab="home">Index</button>
+                    <button class="tab-btn" data-tab="zone1">Stacks</button>
+                    <button class="tab-btn" data-tab="vault">Vault</button>
+                    <button class="tab-btn" data-tab="zone2">Field_Ops</button>
+                    <button class="tab-btn" data-tab="row">Event_Row</button>
+                    <button class="tab-btn" data-tab="zone3">Correction</button>
+                    <button class="tab-btn" data-tab="archives">Archives</button>
+                    <button class="tab-btn" data-tab="room">Processing</button>
+                    <button class="tab-btn" data-tab="zone4">Observation</button>
+                    <button class="tab-btn" data-tab="zone5">Directorate</button>
+                    <button class="tab-btn" data-tab="zone6">Projection</button>
+                    <button class="tab-btn" data-tab="incinerator">Incinerator</button>
+                    <button class="tab-btn" data-tab="quarantine">Quarantine</button>
+                    <button class="tab-btn" data-tab="comms">Comms</button>
+                    <button class="tab-btn" data-tab="directives">Directives</button>
+                </nav>
+
+                <!-- 00. SYSTEM INDEX -->
+                <div id="home" class="tab-content theme-terminal active p-20">
+                    <h3 class="text-3xl font-bold text-green-500 mb-10 border-b border-green-900 pb-4 tracking-widest uppercase">Terminal_Root</h3>
+                    <div class="grid md:grid-cols-2 gap-20">
+                        <div class="space-y-6 font-mono text-xl text-green-600 leading-relaxed">
+                            <p>> Welcome, Operator. Initialize localized anchors.</p>
+                            <p>> Station 04 is currently containing <span class="bg-red-900 text-white px-2 font-bold">1,402</span> fissures.</p>
+                            <div class="mt-16 flex items-center gap-8">
+                                <svg viewBox="0 0 100 100" class="w-32 h-32 bg-black border-2 border-green-900 shadow-lg">
+                                    <circle cx="50" cy="50" r="45" stroke="#1a4a20" stroke-width="1" fill="none" />
+                                    <circle cx="50" cy="50" r="25" stroke="#1a4a20" stroke-width="1" fill="none" />
+                                    <path d="M50 50 L50 5 A 45 45 0 0 1 95 50 Z" fill="rgba(74, 222, 128, 0.15)" class="radar-sweep" />
+                                    <circle cx="30" cy="40" r="2.5" fill="red" class="animate-pulse" />
+                                </svg>
+                                <div class="text-xs tracking-[0.2em] uppercase text-green-700 font-bold font-mono">Tracking Anomalies... [ACTIVE]</div>
+                            </div>
+                        </div>
+                        <div class="bg-[#001100] border-4 border-green-900 p-8 shadow-2xl">
+                            <div class="text-sm text-green-500 mb-6 border-b border-green-900 pb-2">C:\SYSTEM\LOGS></div>
+                            <div class="text-sm text-green-700 opacity-80 h-40 overflow-hidden leading-relaxed font-mono">
+                                - Sector 4 leakage detected.<br>
+                                - Unassigned personnel consumed.<br>
+                                - Memory core fragmented.<br>
+                                - PANGEA-EX cascade imminent.
+                            </div>
+                            <div class="mt-8 flex items-center gap-3 text-green-500 font-mono text-xl">
+                                > <input type="text" id="terminal-input" placeholder="COMMAND" autocomplete="off" class="bg-transparent border-none outline-none text-[#4ade80] w-full">
+                            </div>
+                            <div id="terminal-output" class="text-sm text-red-600 mt-4 font-mono uppercase font-bold animate-pulse"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 01. THE STACKS -->
+                <div id="zone1" class="tab-content theme-stacks p-20">
+                    <h3 class="text-5xl font-serif font-black mb-12 text-[#d4c5b0] border-b-4 border-black pb-4">Zone 1: Archive Floor (The Stacks)</h3>
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-12 mt-12">
+                        <div class="active-vellum transform -rotate-1">
+                            <div class="uv-reveal top-4 left-4">BURN IT ALL</div>
+                            <svg class="paperclip" viewBox="0 0 20 50"><path d="M 10 5 L 10 40 A 5 5 0 0 0 20 40 L 20 15 A 8 8 0 0 0 4 15 L 4 45 A 11 11 0 0 0 26 45 L 26 20"/></svg>
+                            <h4 class="font-black text-2xl mb-6 border-b-2 border-black pb-2 uppercase italic">Archive_001</h4>
+                            <p class="text-base font-bold leading-relaxed mb-6">Filing towers stretch 50 ft into Memory Mist. Active Vellum pulses golden and sweats ink.</p>
+                            <p class="text-xs font-black uppercase bg-black text-white p-2 border border-orange-950 inline-block">Scent: Vanilla, Paper, Wet Copper.</p>
+                        </div>
+                        <div class="active-vellum transform rotate-2" style="animation-delay: 1.5s;">
+                            <svg class="moth-svg" style="top: 10px; left: 10px;" viewBox="0 0 100 100"><path d="M50,50 Q20,20 10,50 Q20,80 50,50 Q80,20 90,50 Q80,80 50,50"/></svg>
+                            <h4 class="font-black text-2xl mb-6 border-b-2 border-black pb-2 uppercase italic text-red-900">Hazard: Parasites</h4>
+                            <p class="text-base font-bold leading-relaxed text-black">Silver moths devour memories. <span class="redacted font-black bg-black text-white px-2">Archivist 04 forgot the color of the sky.</span></p>
+                        </div>
+                        <div class="active-vellum transform rotate-1 !bg-[#fceccb] !border-red-900 border-4 shadow-2xl">
+                            <h4 class="font-black text-2xl mb-6 border-b-2 border-red-900 pb-2 text-red-900 uppercase italic">THE BURN OUT</h4>
+                            <p class="text-sm font-bold text-red-800 leading-relaxed italic">Narrative Combustion. When a story terminates unexpectedly, the physical file incinerates into ash.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 02. RED INK VAULT -->
+                <div id="vault" class="tab-content theme-vault p-20">
+                    <h3 class="text-5xl font-black text-red-700 mb-12 border-b-4 border-red-900 pb-4 uppercase tracking-widest">Red Ink Vault</h3>
+                    <div class="grid lg:grid-cols-2 gap-16">
+                        <div class="vat-container bg-black border-4 border-red-900 shadow-[0_0_50px_rgba(255,0,0,0.2)]">
+                            <div class="vat-liquid">
+                                <div class="vat-bubble" style="left: 20%; width: 15px; height: 15px; animation-duration: 2s;"></div>
+                                <div class="vat-bubble" style="left: 70%; width: 10px; height: 10px; animation-duration: 3s; animation-delay: 1s;"></div>
+                            </div>
+                            <div class="relative z-10 p-16">
+                                <div class="flex justify-between items-start mb-16">
+                                    <h3 class="text-6xl font-black text-red-700 uppercase tracking-widest">VAT_044</h3>
+                                    <svg viewBox="0 0 100 80" class="w-32 h-28 bg-black border-4 border-red-900 shadow-2xl">
+                                        <path d="M 10 70 A 40 40 0 0 1 90 70" fill="none" stroke="#222" stroke-width="10" />
+                                        <path d="M 10 70 A 40 40 0 0 1 60 25" fill="none" stroke="red" stroke-width="10" />
+                                        <line x1="50" y1="80" x2="20" y2="20" class="gauge-needle" stroke-linecap="round" />
+                                    </svg>
+                                </div>
+                                <p class="text-white text-2xl font-black bg-black bg-opacity-80 p-8 border-l-8 border-red-700">Volatile Narrative Fluid. Contact causes <span class="redacted text-red-500">memory fiction</span>.</p>
+                            </div>
+                        </div>
+                        <div class="space-y-10">
+                            <h4 class="text-2xl font-black text-red-700 border-b-4 border-red-900 pb-4 tracking-widest uppercase italic">Viscosity_Logs</h4>
+                            <div class="bg-[#050000] p-10 font-mono text-base text-red-300 border-2 border-red-900 shadow-inner space-y-8">
+                                <p class="flex justify-between border-b border-red-950 pb-2"><span>EXTRACT: Despair</span> <span class="text-red-600">8.4cP</span></p>
+                                <p class="flex justify-between border-b border-red-950 pb-2"><span>EXTRACT: Terror</span> <span class="text-red-600">112.0cP</span></p>
+                                <p class="flex justify-between"><span>EXTRACT: Regret</span> <span class="redacted font-bold text-white bg-red-900 px-1">CRITICAL</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 03. FIELD OPERATIONS -->
+                <div id="zone2" class="tab-content theme-field p-20">
+                    <h3 class="text-5xl font-black text-gray-500 mb-12 uppercase border-b-4 border-gray-800 pb-4">Zone 2: Field Operations</h3>
+                    <div class="grid md:grid-cols-3 gap-16 items-end">
+                        <div class="stutter-building"><div class="absolute inset-0 flex items-center justify-center text-[10px] text-gray-800 font-bold uppercase">Hollow_Shell</div></div>
+                        <div class="space-y-12">
+                            <div class="uv-reveal -top-20 left-0">THE CITY IS EMPTY</div>
+                            <p class="text-xl font-bold leading-relaxed border-l-4 border-gray-700 pl-4 text-gray-400">1970s urban sprawl. Buildings “stutter,” shifting slightly every few seconds. Architecture lacks back-faces.</p>
+                            <div class="bg-black p-8 border-2 border-gray-800 shadow-2xl">
+                                <h4 class="text-xs text-red-600 font-black mb-4 uppercase">Civilians:</h4>
+                                <p class="text-xs flat-face italic">Subjects suffer Flat-Face (blurred or incomplete features).</p>
+                                <p class="mt-6 text-xs text-gray-500 font-bold uppercase">Hazard: Static Fog — Inhalation causes amnesia.</p>
+                            </div>
+                        </div>
+                        <div class="stutter-building" style="height: 500px; animation-delay: 1s;"></div>
+                    </div>
+                </div>
+
+                <!-- 04. HALF-EVENT ROW -->
+                <div id="row" class="tab-content theme-stasis p-20">
+                    <h3 class="text-5xl font-black mb-16 text-white tracking-[0.4em] border-b-4 border-[#1a3a5a] pb-6 uppercase italic">Half-Event_Corridor</h3>
+                    <div class="space-y-16 relative pl-20">
+                        <div class="absolute left-0 top-0 bottom-0 w-[6px] bg-[#1a3a5a] shadow-[0_0_20px_#1a3a5a]"><div class="laser-timeline"></div></div>
+                        
+                        <div class="cryo-pod p-10 border-4">
+                            <div class="flex justify-between items-center relative">
+                                <svg class="absolute right-0 top-0 w-48 h-24 opacity-30" viewBox="0 0 100 30"><path class="ekg-line" fill="none" stroke="#0ff" stroke-width="2" d="M0,15 L10,15 L15,5 L20,25 L25,15 L40,15 L45,0 L50,30 L55,15 L100,15"/></svg>
+                                <div class="font-mono bg-[#020508] p-6 border-2 border-[#1a3a5a] z-10 shadow-2xl"><div class="text-sm text-gray-500 mb-1">ID: 89A</div><div class="text-xs text-[#0ff] font-black animate-pulse tracking-widest">STASIS_ACTIVE</div></div>
+                                <div class="text-right flex-grow z-10 px-10"><span class="redacted font-black text-white text-3xl block mb-2 uppercase">The Unopened Letter</span><span class="text-base italic text-gray-500 font-bold">Frozen reaching for a note. Kinetic energy rising.</span></div>
+                            </div>
+                        </div>
+
+                        <div id="pod-555x" class="cryo-pod !border-red-900 p-10 cursor-pointer group hover:bg-[#110000] transition-colors">
+                            <div class="flex justify-between items-center relative">
+                                <svg class="absolute right-0 top-0 w-48 h-24" viewBox="0 0 100 30"><path id="ekg-path-555x" class="ekg-flatline" fill="none" stroke-width="2" d="M0,15 L100,15"/></svg>
+                                <div id="pod-bg-555x" class="font-mono bg-[#110000] p-6 border-2 border-red-900 z-10 shadow-[0_0_20px_red]"><div class="text-sm text-red-400 mb-1">ID: 555X</div><div id="status-555x" class="text-xs text-red-600 font-bold uppercase tracking-widest">SYSTEM_FAILURE</div></div>
+                                <div class="text-right flex-grow z-10 px-10"><span class="redacted font-black text-red-600 text-3xl block mb-2 uppercase">The Final Breath</span><span class="text-base italic text-red-400 font-bold">Biological narrative at 0%. CLICK POD TO PURGE.</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 05. CORRECTION CHAMBERS -->
+                <div id="zone3" class="tab-content theme-whiteout p-20">
+                    <div class="absolute top-20 right-40 temporal-suture" style="transform: rotate(45deg); height: 300px;"></div>
+                    <div class="absolute bottom-40 left-60 temporal-suture" style="transform: rotate(-15deg); height: 400px;"></div>
+                    <h3 class="text-5xl font-black mb-12 uppercase tracking-widest border-b-4 border-gray-300 pb-4 text-black">Zone 3: Correction Chambers</h3>
+                    <div class="max-w-4xl mx-auto text-center space-y-16 relative z-10">
+                        <p class="text-3xl font-bold italic tracking-tighter text-gray-800">"Shadowless, blinding white void.<br>Floor made of Liquid Logic."</p>
+                        <div class="relative py-12"><div class="liquid-logic mx-auto border-4 border-gray-400"></div></div>
+                        <div class="grid grid-cols-2 gap-12 text-left font-mono">
+                            <div class="p-10 border-4 border-gray-300 bg-gray-50 shadow-lg">
+                                <h4 class="font-black mb-4 uppercase text-2xl text-black">Tech: Temporal Sutures</h4>
+                                <p class="text-base font-bold text-gray-600">Gold needles “sew” interrupted pasts to forced futures.</p>
+                            </div>
+                            <div class="p-10 border-4 border-gray-800 bg-gray-200 shadow-lg">
+                                <h4 class="font-black mb-4 uppercase text-2xl text-black">Hazard: Shadow-loss</h4>
+                                <p class="text-base font-bold text-gray-800">Agent’s shadow may detach. <span class="bg-black text-white px-2 py-1">Shadow of Agent 88 missing.</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 06. LEAD ARCHIVES -->
+                <div id="archives" class="tab-content theme-bunker p-20">
+                    <svg class="trefoil-bg" viewBox="0 0 100 100"><path d="M 50 50 L 50 15 A 35 35 0 0 1 80 32 L 50 50 M 50 50 L 80 68 A 35 35 0 0 1 20 68 L 50 50 M 50 50 L 20 32 A 35 35 0 0 1 50 15 L 50 50" fill="currentColor"/></svg>
+                    <div class="bg-[#050505] border-[24px] border-[#222] border-style-ridge p-12 md:p-24 relative shadow-[0_60px_120px_rgba(0,0,0,1)]">
+                        <div class="flex justify-between items-center mb-20 border-b-8 border-[#111] pb-10 bg-[#050505] p-6 relative z-10">
+                            <h3 class="text-5xl md:text-7xl font-black text-gray-500 uppercase font-mono tracking-tighter">Lead_Archives</h3>
+                            <div class="bg-[#111] border-8 border-orange-700 text-orange-600 px-8 py-4 font-mono font-black shadow-[0_0_30px_orange] animate-pulse">RAD_SHIELD: 100%</div>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-16 relative z-10">
+                            <div class="heavy-vault-box p-12 border-4">
+                                <div class="text-sm text-orange-700 mb-8 font-black uppercase tracking-widest">Vault_01_A</div>
+                                <strong class="text-gray-100 text-2xl block h-28 leading-tight">The 1998 <span class="redacted">Manhattan Void</span></strong>
+                            </div>
+                            <div class="heavy-vault-box p-12 border-t-8 border-red-950 bg-[#0a0202]">
+                                <div class="text-sm text-red-700 mb-8 font-black uppercase tracking-widest">Restricted_XX</div>
+                                <strong class="text-red-600 text-2xl block h-28 leading-tight animate-pulse">PROJECT <span class="redacted text-white">PANGEA-EX</span></strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 07. PROCESSING DESK -->
+                <div id="room" class="tab-content theme-desk p-20">
+                    <div class="grid lg:grid-cols-2 gap-24 relative">
+                        <div class="space-y-16">
+                            <p class="text-[#e3d8c1] leading-relaxed text-3xl font-serif italic bg-black p-10 border-l-[16px] border-[#422815] shadow-2xl">" Bureaucratic forms sit rotting on the desk. The coffee ring is the only reality left."</p>
+                        </div>
+                        <div class="flex justify-center">
+                            <div class="coffee-stained-paper p-16 w-full max-w-2xl transform rotate-1 relative shadow-[40px_40px_80px_rgba(0,0,0,0.9)]">
+                                <svg class="coffee-ring-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#653818" stroke-width="2" stroke-opacity="0.5" /><circle cx="52" cy="52" r="42" fill="none" stroke="#653818" stroke-width="4" stroke-opacity="0.2" /></svg>
+                                <div class="stamp-overlay text-6xl">VOIDED</div>
+                                <h4 class="text-6xl font-black uppercase text-black border-b-[12px] border-double border-gray-800 pb-10 mb-12 text-center tracking-tighter">Form 44-B</h4>
+                                <div class="space-y-12 font-mono text-xl text-black font-bold">
+                                    <div class="flex border-b-4 border-gray-400 pb-6"><span>EVENT_ID:</span> <span class="ml-auto text-red-900 font-black tracking-widest">NULL_REF_04</span></div>
+                                    <div class="mt-16"><span class="block uppercase border-b-4 border-gray-400 mb-8 font-black">DISCREPANCY_DESC:</span><div class="italic leading-relaxed text-3xl text-gray-800">Subject attempted to leave the room, but the room <span class="bg-red-200 px-3 border-2 border-red-500 text-red-900 font-black">FAILED TO RENDER</span>.</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 08. OBSERVATION DECK -->
+                <div id="zone4" class="tab-content theme-observation p-20">
+                    <div class="circular-balcony">
+                        <div class="doomsday-clock">
+                            <div class="absolute inset-0 border-4 border-red-900 border-dashed rounded-full opacity-20 animate-spin" style="animation-duration: 60s;"></div>
+                            <div class="hand-13" style="transform: translate(-50%, 0) rotate(350deg);"></div>
+                            <div class="absolute inset-0 flex items-center justify-center text-5xl text-red-900 font-mono mt-32 tracking-tighter drop-shadow-[0_0_10px_red]">12:59:59</div>
+                        </div>
+                        <div class="mt-24 text-center space-y-10 max-w-3xl mx-auto">
+                            <h3 class="text-5xl font-black text-gray-400 uppercase tracking-widest border-b-2 border-gray-800 pb-4">Observation Deck</h3>
+                            <p class="text-xl text-gray-500 font-bold leading-relaxed">Sky: Matte Ceiling. Storms reveal faint <span class="redacted font-black text-red-600 bg-black px-2">“Processing” icons</span>. Reality is a render.</p>
+                            <div class="bg-[#110000] p-10 border-4 border-red-900 shadow-[0_0_30px_rgba(255,0,0,0.2)]">
+                                <h4 class="text-red-700 font-black mb-4 uppercase text-2xl tracking-widest">Hazard: Existential Vertigo</h4>
+                                <p class="text-lg text-red-200 italic font-bold">Seeing the “Code” makes eyes bleed <span class="text-white bg-red-900 px-2 font-black not-italic uppercase">Blood-Ink</span>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 09. DIRECTORATE CORE -->
+                <div id="zone5" class="tab-content theme-directorate p-20">
+                    <h3 class="text-5xl font-black text-gray-200 mb-16 border-b-8 border-black pb-6 uppercase italic">Zone 5: Directorate Core</h3>
+                    <div class="grid md:grid-cols-2 gap-20">
+                        <div class="space-y-16">
+                            <div class="flex gap-12 items-center bg-black p-8 border-8 border-[#111] rounded-lg shadow-inner">
+                                <div class="magnetic-tape shadow-[0_0_40px_rgba(0,0,0,1)]"></div>
+                                <div class="magnetic-tape shadow-2xl" style="animation-duration: 5s; width: 140px; height: 140px;"></div>
+                            </div>
+                            <p class="text-2xl font-black border-l-8 border-black pl-6 leading-relaxed text-gray-400">World-Drive: Massive magnetic tapes hissing liquid nitrogen. Containing every decision ever made.</p>
+                        </div>
+                        <div class="bg-black p-16 border-[12px] border-[#111] shadow-[0_40px_80px_rgba(0,0,0,1)] relative overflow-hidden">
+                            <div class="uv-reveal top-6 right-6 text-xl">DIRECTOR VALE IS REWRITING YOU</div>
+                            <h4 class="text-4xl font-serif mb-10 border-b border-gray-900 pb-6 font-black uppercase tracking-tighter text-white">The Master Ledger</h4>
+                            <div class="space-y-8 font-serif text-2xl text-gray-400">
+                                <p class="flex justify-between items-center border-b border-gray-950 pb-4"><span>Operator 04</span> <span class="redacted text-white bg-red-900 px-3 py-1 font-mono text-sm">LOCKED</span></p>
+                                <p class="flex justify-between items-center border-b border-gray-950 pb-4"><span>Archivist 12</span> <span class="opacity-20 line-through font-mono text-sm">ERASED</span></p>
+                                <p class="flex justify-between items-center text-red-600 font-black"><span>Agent Aiden</span> <span class="text-red-700 animate-pulse uppercase font-mono text-lg border border-red-900 px-2">Override</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 10. PROJECTION BOOTH -->
+                <div id="zone6" class="tab-content theme-projection p-0">
+                    <div class="projector-beam"></div>
+                    <div class="p-24 relative z-10">
+                        <h3 class="text-6xl font-black text-white border-b-4 border-[#8b6f5e] mb-12 uppercase italic tracking-tighter">Zone 6: Projection Booth</h3>
+                        <div class="obsidian-hall flex items-center justify-center shadow-[inset_0_0_100px_#000]">
+                            <div class="text-center space-y-10 relative z-20">
+                                <div class="text-white text-6xl tracking-[0.5em] font-black uppercase drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">The Silver Frame</div>
+                                <p class="max-w-2xl mx-auto text-gray-400 text-2xl font-bold leading-relaxed">Monochromatic Art Deco industrialism. Silver-nitrate fog projects "reality."</p>
+                            </div>
+                        </div>
+                        <div class="grid md:grid-cols-3 gap-12 mt-16">
+                            <div class="bg-[#111] p-10 border-2 border-gray-800 shadow-2xl">
+                                <h4 class="font-black text-red-600 mb-6 uppercase tracking-widest text-xl border-b border-gray-800 pb-2">Hazard: Silver-Rot</h4>
+                                <p class="text-sm font-bold italic text-gray-500">Physical transformation into reflective chrome; total loss of color and narrative depth.</p>
+                            </div>
+                            <div class="bg-black p-10 border-4 border-gray-900 text-center shadow-2xl">
+                                <h4 class="font-black text-white mb-6 uppercase tracking-widest text-xl">Key Objects</h4>
+                                <ul class="text-sm font-mono space-y-4 text-gray-600 font-bold">
+                                    <li>> MASSIVE BRASS PROJECTORS</li>
+                                    <li>> THE DIRECTOR'S SCISSORS</li>
+                                </ul>
+                            </div>
+                            <div class="bg-[#050505] p-10 border-2 border-gray-800 relative overflow-hidden group shadow-2xl">
+                                <div class="absolute inset-0 bg-black opacity-100 transition-opacity group-hover:opacity-0" style="clip-path: circle(25% at 80% 20%);"></div>
+                                <h4 class="font-black text-gray-500 mb-6 uppercase tracking-widest text-xl">Director's Cut</h4>
+                                <p class="text-sm font-bold italic text-gray-600">Literal black voids in the environment where the narrative has been snipped.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 11. INCINERATOR -->
+                <div id="incinerator" class="tab-content theme-incinerator p-20 text-center">
+                    <div class="ash-particle" style="width: 10px; height: 10px; left: 20%; animation-duration: 8s;"></div>
+                    <div class="ash-particle" style="width: 25px; height: 25px; left: 50%; animation-duration: 12s; animation-delay: 2s;"></div>
+                    <div class="ash-particle" style="width: 15px; height: 15px; left: 80%; animation-duration: 9s; animation-delay: 1s;"></div>
+                    <h3 class="text-6xl font-black text-orange-600 mb-16 uppercase tracking-widest border-b-4 border-red-900 pb-4">Zone 7: Ash Pit</h3>
+                    <div class="blast-furnace">
+                        <div class="absolute inset-0 flex items-center justify-center text-4xl text-black font-black uppercase tracking-widest mix-blend-overlay">BURNING_ERRORS</div>
+                    </div>
+                    <p class="mt-16 text-xl text-red-500 font-mono font-bold max-w-2xl mx-auto bg-black p-8 border-2 border-red-900 shadow-2xl">Where redundant or hostile timelines are permanently destroyed. The heat is subjective.</p>
+                </div>
+
+                <!-- 12. QUARANTINE -->
+                <div id="quarantine" class="tab-content theme-quarantine p-20 text-center">
+                    <h3 class="text-5xl font-black mb-16 uppercase border-b-4 border-gray-400 pb-4 text-gray-800 tracking-tighter">Zone 8: Cognitive Quarantine</h3>
+                    <div class="padded-cell max-w-4xl mx-auto min-h-[600px]">
+                        <svg class="rorschach-svg" viewBox="0 0 100 100">
+                            <path d="M50 10 Q70 30 50 90 Q30 30 50 10" fill="#374151" />
+                            <path d="M40 40 Q60 50 40 80 Q20 50 40 40" fill="#374151" />
+                            <path d="M60 40 Q40 50 60 80 Q80 50 60 40" fill="#374151" />
+                        </svg>
+                        <div class="relative z-10 space-y-12 mt-20">
+                            <div class="bg-white p-10 border-4 border-gray-300 shadow-xl inline-block">
+                                <h4 class="font-black text-2xl uppercase text-red-700">Protocol 44-X</h4>
+                                <p class="text-lg font-bold text-gray-600 mt-4">For operators who looked directly at a paradox.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 13. COMMS RELAY -->
+                <div id="comms" class="tab-content theme-comms p-20">
+                    <h3 class="text-5xl font-black text-green-600 mb-16 uppercase tracking-widest border-b-4 border-green-900 pb-4">External Comms Relay</h3>
+                    <div class="oscilloscope">
+                        <svg viewBox="0 0 1000 300" class="w-full h-full">
+                            <path class="sine-wave" d="M 0 150 Q 50 50 100 150 T 200 150 Q 250 250 300 150 T 400 150 Q 450 0 500 150 T 600 150 Q 650 300 700 150 T 800 150 Q 850 100 900 150 T 1000 150 Q 1050 50 1100 150 T 1200 150" />
+                        </svg>
+                        <div class="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,255,0,0.1),transparent_20%,transparent_80%,rgba(0,255,0,0.1))] pointer-events-none"></div>
+                    </div>
+                    <div class="mt-16 grid grid-cols-3 gap-8 text-center font-mono">
+                        <div class="bg-black p-6 border border-green-900"><div class="text-xs text-green-700 mb-2">FREQUENCY</div><div class="text-xl text-green-500 font-bold">144.02 MHz</div></div>
+                        <div class="bg-black p-6 border border-green-900"><div class="text-xs text-green-700 mb-2">SOURCE</div><div class="text-xl text-green-500 font-bold">OUTSIDE 12-MILE</div></div>
+                        <div class="bg-red-950 p-6 border border-red-900"><div class="text-xs text-red-500 mb-2">STATUS</div><div class="text-xl text-red-600 font-bold animate-pulse">HOSTILE</div></div>
+                    </div>
+                </div>
+
+                <!-- 14. DIRECTIVES -->
+                <div id="directives" class="tab-content theme-obsidian p-20 text-center min-h-[1000px]">
+                    <div class="uv-reveal top-10 right-20 text-4xl">THE DIRECTOR LIES</div>
+                    <svg class="occult-eye w-48 h-48 mb-12" viewBox="0 0 100 60">
+                        <path d="M 10 30 Q 50 0 90 30 Q 50 60 10 30 Z" stroke-dasharray="2 6" />
+                        <circle cx="50" cy="30" r="16" fill="#000" stroke="#333" />
+                        <circle id="pupil" cx="50" cy="30" r="8" fill="var(--phosphor-red)" class="animate-pulse" />
+                    </svg>
+                    <h3 class="text-7xl font-black text-[#634226] uppercase mb-20 tracking-tighter drop-shadow-[0_5px_10px_#000]">Citizen_Mandates</h3>
+                    <div class="max-w-4xl mx-auto space-y-6 text-left font-mono text-gray-400">
+                        <div class="p-8 bg-[#0a0a0a] border-l-4 border-gray-800 text-lg shadow-lg">01. Maintain continuous dialogue. Silence invites the Fog.</div>
+                        <div class="p-8 bg-[#0a0a0a] border-l-4 border-gray-800 text-lg shadow-lg">02. Avoid the 12-mile limit. Geometry is actively unstable.</div>
+                        <div class="p-8 bg-[#0a0a0a] border-l-4 border-gray-800 text-lg shadow-lg">03. Do not consume <span class="redacted text-white bg-black px-1">Closure Pills</span> offered by Agent Aiden.</div>
+                        <div class="p-8 bg-[#0a0a0a] border-l-4 border-gray-800 text-lg shadow-lg">04. Report any sightings of Agent Aiden. Do not speak to him.</div>
+                        <div class="p-8 bg-[#0a0a0a] border-l-4 border-gray-800 text-lg shadow-lg">05. Acknowledge the Director's voice in the vents.</div>
+                        <div class="p-12 bg-[#1a0505] border-l-8 border-red-900 text-red-600 font-black text-5xl uppercase tracking-widest shadow-[0_0_50px_rgba(255,0,0,0.1)] mt-12"><span class="text-red-900 mr-6">10.</span> <span class="redacted text-red-500 bg-black px-4 py-2">There is no exit.</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bureau-footer ui-text">
+        <div class="hazard-border"></div>
+        <div class="tracking-widest font-black uppercase text-orange-900">STATION_STATUS: ARRESTED // LOOP_04</div>
+        <div class="flex gap-4 items-center">
+            <span id="geiger-readout" class="bg-black text-green-500 px-3 py-1 border border-[#333] font-mono text-xs">0.14 mSv/h</span>
+            <div id="stability-display" class="text-orange-600 font-black bg-black px-6 py-2 border-2 border-[#333] shadow-inner">SIGNAL: 99.99%</div>
+        </div>
+    </footer>
+
+    <!-- ==========================================================================
+         START OF app.js (Cut below this line for GitHub)
+         ========================================================================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContent = document.getElementById('main-content');
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const bootScreen = document.getElementById('boot-screen');
+            const bootLog = document.getElementById("boot-text");
+            const eyePupil = document.getElementById('pupil');
+            const brokenClock = document.getElementById('broken-clock');
+            const terminalInput = document.getElementById('terminal-input');
+            const terminalOutput = document.getElementById('terminal-output');
+            const geiger = document.getElementById('geiger-readout');
+
+            let audioCtx = null;
+            let panner = null;
+            let targetX = 0, targetY = 0;
+            let idleTimer = null;
+
+            // 1. BOOT SEQUENCE
+            if (bootScreen && !sessionStorage.getItem('station_booted')) {
+                const sequence = [
+                    "> INITIALIZING STATION_04_MAINFRAME...",
+                    "> MEMORY MIST DETECTED AT PERIMETER.",
+                    "> CHECKING REALITY ANCHORS... [LOCKED]",
+                    "> BOOT SEQUENCE COMPLETE."
+                ];
+                let line = 0;
+                const runBoot = () => {
+                    if(line < sequence.length) {
+                        bootLog.innerHTML += sequence[line] + "<br>";
+                        line++;
+                        setTimeout(runBoot, 200);
+                    } else {
+                        setTimeout(() => {
+                            bootScreen.style.opacity = '0';
+                            setTimeout(() => bootScreen.style.display = 'none', 600);
+                        }, 800);
+                        sessionStorage.setItem('station_booted', 'true');
+                    }
+                };
+                runBoot();
+            } else if (bootScreen) {
+                bootScreen.style.display = 'none';
+            }
+
+            // 2. TAB NAVIGATION
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.dataset.tab;
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    btn.classList.add('active');
+                    const targetZone = document.getElementById(targetId);
+                    if (targetZone) targetZone.classList.add('active');
+                    
+                    const flash = document.getElementById('erasure-flash');
+                    if(flash) { flash.style.opacity = 0.15; setTimeout(() => flash.style.opacity = 0, 60); }
+                    mainContent.scrollTop = 0;
+                });
+            });
+
+            // 3. MOUSE TRACKING
+            window.addEventListener('mousemove', (e) => {
+                targetX = (e.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+                targetY = (e.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+                
+                document.documentElement.style.setProperty('--shadow-x', `${(targetX * -25)}px`);
+                document.documentElement.style.setProperty('--shadow-y', `${(targetY * -25) + 12}px`);
+
+                if (eyePupil) {
+                    eyePupil.setAttribute('cx', 50 + (targetX * 14));
+                    eyePupil.setAttribute('cy', 30 + (targetY * 14));
+                }
+
+                document.body.classList.remove('idle-panic');
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(() => { document.body.classList.add('idle-panic'); }, 15000);
+            });
+
+            // 4. CLOCK ENGINE
+            let clockTime = new Date("1979-10-31T00:00:00").getTime();
+            setInterval(() => {
+                clockTime += 1000;
+                if(Math.random() < 0.05) clockTime += (Math.random() * 5000000) - 2500000;
+                const d = new Date(clockTime);
+                if(brokenClock) brokenClock.innerText = `SYS_TIME: ${d.toISOString().replace('T',' ').split('.')[0]}`;
+            }, 1000);
+
+            // 5. GEIGER COUNTER
+            if(geiger) {
+                setInterval(() => {
+                    const spike = Math.random() > 0.9 ? Math.random() * 0.8 : 0;
+                    const val = (0.14 + Math.random() * 0.03 + spike).toFixed(2);
+                    geiger.innerText = `${val} mSv/h`;
+                    geiger.style.color = spike > 0.2 ? "red" : "#22c55e";
+                }, 600);
+            }
+
+            // 6. UI HARDWARE SWITCHES
+            const clearanceBtn = document.getElementById('clearance-toggle');
+            if(clearanceBtn) {
+                clearanceBtn.addEventListener('change', (e) => {
+                    e.target.checked ? document.body.classList.add('clearance-active') : document.body.classList.remove('clearance-active');
+                });
+            }
+
+            const extBtn = document.getElementById('exterior-btn');
+            if(extBtn && mainContent) {
+                extBtn.addEventListener('click', function() {
+                    if(mainContent.classList.contains('crt-collapse')) {
+                        mainContent.classList.replace('crt-collapse', 'crt-expand');
+                        this.innerText = "Observe Exterior";
+                    } else {
+                        mainContent.classList.remove('crt-expand');
+                        mainContent.classList.add('crt-collapse');
+                        this.innerText = "Resume Interface";
+                    }
+                });
+            }
+
+            // 7. TERMINAL LOGIC
+            if(terminalInput && terminalOutput) {
+                terminalInput.addEventListener('keydown', (e) => {
+                    if(e.key === 'Enter') {
+                        const val = terminalInput.value.toUpperCase().trim();
+                        terminalInput.value = "";
+                        if(val === 'AIDEN') terminalOutput.innerText = "> WARNING: SUBJECT AIDEN DETECTED.";
+                        else if (val === 'HELP') terminalOutput.innerText = "> NO RESCUE DISPATCHED. OBSERVE MANDATE 10.";
+                        else terminalOutput.innerText = `> ERR: COMMAND '${val}' NOT FOUND.`;
+                    }
+                });
+            }
+
+            // 8. 555X FLATLINE PURGE
+            const pod555x = document.getElementById('pod-555x');
+            if(pod555x) {
+                pod555x.addEventListener('click', function() {
+                    this.classList.add('!bg-red-950');
+                    document.getElementById('status-555x').innerText = "TERMINATED";
+                    document.getElementById('ekg-path-555x').classList.replace('ekg-flatline', 'ekg-flatline-dead');
+                });
+            }
+        });
+    </script>
+</body>
+</html>
